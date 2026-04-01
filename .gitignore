@@ -1,0 +1,24 @@
+# Out-of-source build (always regenerate after clone)
+build/
+cmake-build-*/
+out/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.VC.db*
+.DS_Store
+Thumbs.db
+
+# CMake user presets may contain machine-specific paths
+CMakeUserPresets.json
+
+# Local dependency trees (large binaries — see LIBS/README.md). Keep LIBS/README.md tracked.
+LIBS/**
+!LIBS/README.md
+
+# Logs
+*.log

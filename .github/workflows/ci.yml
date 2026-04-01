@@ -1,0 +1,48 @@
+# Builds on every push / PR so the default branch stays compile-clean on Linux.
+# Windows/macOS: build locally or extend this workflow with a matrix if you need it.
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      # Pin a CPU build; bump when you want a newer ORT (must match release asset names).
+      ORT_VERSION: "1.19.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            ninja-build \
+            g++ \
+            libopencv-dev
+
+      - name: ONNX Runtime (prebuilt)
+        run: |
+          curl -fsSL -o ort.tgz \
+            "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz"
+          tar xzf ort.tgz
+          echo "ONNXRUNTIME_ROOT=${{ github.workspace }}/onnxruntime-linux-x64-${ORT_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          OCV_CFG="$(find /usr/lib -name OpenCVConfig.cmake -path '*/opencv4/*' 2>/dev/null | head -1)"
+          test -n "$OCV_CFG" || { echo "OpenCVConfig.cmake not found"; exit 1; }
+          OCV_DIR="$(dirname "$OCV_CFG")"
+          cmake -B build -S . -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOpenCV_DIR="${OCV_DIR}" \
+            -DGLUE_YOLO_BUILD_EXAMPLES=ON
+
+      - name: Build
+        run: cmake --build build

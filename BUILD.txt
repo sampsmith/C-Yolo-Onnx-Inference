@@ -1,0 +1,56 @@
+glue_yolo_onnx — build notes
+=============================
+
+Full documentation (clone anywhere, GitHub-friendly paths): **README.md**
+GitHub Actions (Linux build on push/PR): **.github/workflows/ci.yml**
+
+Quick scripts (Windows)
+-----------------------
+  build.ps1   or  build.bat   — configure + Release build (use -Clean to delete build\)
+  Optional examples: cmake -B build -S . -DGLUE_YOLO_BUILD_EXAMPLES=ON
+  cli_help.bat — runs the CLI with --help from build\Release\
+
+Double-clicking build.bat: the window pauses at the end so you can read the log.
+
+Terminal tuning (same as --help): --conf, --iou, --input-size, --max-det, --mask-threshold (segmentation).
+No-args / -i on Windows: one window — model, image, optional labels, output folder, detection vs segmentation,
+thresholds, Run, input + result image previews, JSON path, “Open output folder”. (Console is detached in this mode.)
+
+Easy mode (Windows — no typing paths)
+-------------------------------------
+Double-click **yolo_onnx_cli.exe** with **no arguments** (or run with **--interactive** / **-i**):
+
+  1. ONNX model
+  2. Image
+  3. Optional class names .txt
+  4. Output folder (or cancel for .\yolo_onnx_output)
+
+Outputs: `<stem>_annotated.jpg` and `<stem>_detections.json` or `<stem>_segmentation.json` if you chose segmentation in the first dialog.
+
+Prerequisites
+-------------
+CMake 3.16+, OpenCV (core, imgproc, imgcodecs), ONNX Runtime C/C++ package for your OS.
+Optional: unzip deps under **LIBS/** — see **LIBS/README.md** (folder is gitignored except that readme).
+
+Configure / build
+-----------------
+  cmake -B build -S .
+  cmake --build build --config Release
+
+Pass **-DOpenCV_DIR=...** and **-DONNXRUNTIME_ROOT=...** when not using LIBS/. If you copied the folder with an old **build/**, run **build.ps1** once — it removes a stale CMake cache when the repo path changed — or delete **build/** manually.
+
+Run (examples)
+--------------
+Detection:
+  yolo_onnx_cli.exe --model yolo11n.onnx --image photo.jpg --classes coco80.txt --json --out-image out.jpg
+
+Segmentation:
+  yolo_onnx_cli.exe --model yolo11n-seg.onnx --image photo.jpg --mode segmentation --classes coco80.txt --json --out-image out.jpg
+
+Defaults: input_size=640, conf=0.25, iou=0.45, max_det=300, ultralytics_export=true, mask_threshold=0.5 (seg).
+Use **--legacy** for older center-xywh + raw logit exports.
+
+Troubleshooting
+---------------
+• onnxruntime DLL/SO not found — ensure the build copied binaries next to the exe; or copy manually from ONNXRUNTIME_ROOT lib/.
+• LNK1104 / exe in use — close any running yolo_onnx_cli and rebuild.
